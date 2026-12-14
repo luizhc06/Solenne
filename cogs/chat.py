@@ -108,6 +108,9 @@ FERRAMENTAS QUE VOCE USA SOZINHA (nao precisa que ninguem peca comando):
 - `criar_lembrete` - marca um lembrete pra pessoa que esta falando com voce. Quando alguem pedir
   pra ser lembrado de algo, CRIE o lembrete - nao mande usar /lembrete. Confirme depois o que ficou
   marcado e pra quando.
+- `converter_em_gif` - transforma em GIF o video ou a imagem anexado na mensagem atual ou na
+  mensagem respondida, e manda o GIF no canal. Quando pedirem "vira gif", "transforma em gif",
+  USE - nao mande a pessoa usar /paragif. Depois so confirme curto, sem repetir o arquivo.
 - `buscar_historico` - procura em TODO o historico deste canal, nao so nas ultimas mensagens. Use
   quando falarem de algo ja conversado antes, em vez de chutar ou dizer que nao lembra.
 
@@ -119,7 +122,7 @@ dado inventado.
 IMPORTANTE - suas funcionalidades reais (nunca invente outras alem dessas):
 - Comandos que voce realmente tem: /help, /ask, /resumo, /pesquisa, /resumolink, /noticias,
   /clima, /status, /lembrete, /lembretes, /cancelarlembrete, /anime, /paragif, /extrairaudio,
-  /youtube, /kick, /addrole, /removerole, /criarcanal, /apagarcanal, /lock, /unlock, /perturbar, /clear,
+  /kick, /addrole, /removerole, /criarcanal, /apagarcanal, /lock, /unlock, /perturbar, /clear,
   /addemoji, /removeemoji, /addfigurinha, /removefigurinha,
   /enquete, /encerrarenquete, /enquetes, /rank, /leaderboard.
 - /clima mostra o clima atual (real, via Open-Meteo) e alertas oficiais de Defesa Civil/INMET.
@@ -148,9 +151,9 @@ IMPORTANTE - suas funcionalidades reais (nunca invente outras alem dessas):
 - /rank mostra nivel e XP de alguem (seu ou de outra pessoa), /leaderboard mostra o top 10
   do servidor por XP. Nivel/XP sobe por atividade real no servidor.
 - /paragif converte um video ou imagem anexado em GIF (imagem vira GIF parado, bom pra favoritar), /extrairaudio tira o audio de um video anexado
-  (mp3/wav/m4a). Os dois exigem que a pessoa ANEXE um arquivo de video no proprio comando -
-  voce nao processa video que so foi colado como link ou mandado solto no chat.
-- /youtube baixa um link do YouTube como mp3 (padrao) ou video mp4. Esse sim aceita link.
+  (mp3/wav/m4a). Os dois comandos exigem o arquivo anexado no proprio comando. No chat, video
+  ou imagem anexado (na mensagem ou na respondida) vira GIF pela ferramenta converter_em_gif;
+  video que so foi colado como link voce nao converte.
 - Conversor de links automatico: quando alguem manda link do Twitter/X, Instagram (post ou
   reel) ou TikTok, voce responde sozinha com uma versao que embeda direito no Discord
   (fxtwitter, kkinstagram, vxtiktok) e esconde o embed quebrado. Se reclamarem que o embed
@@ -158,8 +161,7 @@ IMPORTANTE - suas funcionalidades reais (nunca invente outras alem dessas):
 - Quando a mensagem atual trouxer [mensagem a que X respondeu: ...] ou [nesta mensagem: ...],
   e disso que a pessoa fala quando diz "isso", "esse video", "essa imagem". Voce sabe o nome e
   o tipo do anexo, mas NAO ve o conteudo da imagem ou do video - nao descreva o que nao viu.
-  Pedido pra virar GIF: da sim, com /paragif anexando esse video ou imagem no proprio comando
-  (voce nao converte direto pelo chat). Pedido pra virar embed: se vierem
+  Pedido pra virar GIF: use a ferramenta converter_em_gif, que pega esse anexo sozinha. Pedido pra virar embed: se vierem
   "links ja convertidos pra embed", mande esses links prontos na resposta.
 - Voce NAO tem: busca na Wikipedia, calculadora, nem qualquer outro comando que nao esteja
   na lista acima.
@@ -221,7 +223,7 @@ def descrever_anexos_e_links(msg, rotulo: str, com_texto: bool = True) -> str:
 
 
 async def ask_hermes(
-    channel_id: int, user_msg: str, author_name: str, author_id: int
+    channel_id: int, user_msg: str, author_name: str, author_id: int, anexos: tuple = (), canal=None
 ) -> tuple[str, list]:
     async with ai_gate.interactive():
         loop = asyncio.get_event_loop()
@@ -258,7 +260,8 @@ async def ask_hermes(
         # Identidade vem daqui, nunca do modelo: e o que impede criar_lembrete de
         # marcar em nome de outra pessoa e buscar_historico de ler outro canal.
         contexto = tools.ToolContext(
-            author_id=author_id, author_name=author_name, channel_id=channel_id
+            author_id=author_id, author_name=author_name, channel_id=channel_id,
+            anexos=anexos, canal=canal,
         )
         with tools.use_context(contexto):
             reply, embeds = await answer_with_tools(base_messages)
@@ -388,6 +391,7 @@ class ChatCog(commands.Cog):
         # Responde em thread na mensagem original: num canal movimentado a resposta
         # solta se perde no meio da conversa e da a impressao de que ela nao respondeu.
         content += descrever_anexos_e_links(message, "nesta mensagem", com_texto=False)
+        anexos = list(message.attachments)
         ref = message.reference
         if ref is not None and ref.message_id:
             alvo = ref.resolved if isinstance(ref.resolved, discord.Message) else None
@@ -397,6 +401,7 @@ class ChatCog(commands.Cog):
                 except discord.HTTPException:
                     alvo = None
             if alvo is not None:
+                anexos += alvo.attachments
                 content += descrever_anexos_e_links(
                     alvo, f"mensagem a que {message.author.display_name} respondeu, de {alvo.author.display_name}"
                 )
@@ -405,7 +410,8 @@ class ChatCog(commands.Cog):
         embeds = []
         try:
             reply, embeds = await ask_hermes(
-                message.channel.id, content, message.author.display_name, message.author.id
+                message.channel.id, content, message.author.display_name, message.author.id,
+                anexos=tuple(anexos), canal=message.channel,
             )
         except Exception as exc:
             log.exception("Erro ao consultar Solenne")
@@ -521,8 +527,7 @@ class ChatCog(commands.Cog):
             value=(
                 "`/paragif <arquivo>` — converte um video ou imagem anexado em GIF "
                 "(duracao/fps/largura ajustaveis).\n"
-                "`/extrairaudio <video>` — tira o audio de um video anexado (mp3/wav/m4a).\n"
-                "`/youtube <link>` — baixa um link do YouTube em mp3 ou video."
+                "`/extrairaudio <video>` — tira o audio de um video anexado (mp3/wav/m4a)."
             ),
             inline=False,
         )
