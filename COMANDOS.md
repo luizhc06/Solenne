@@ -123,7 +123,7 @@ enquete, nao por comando.
 
 | Comando | Parametros | Quem usa | O que faz |
 |---|---|---|---|
-| `/paragif` | `video` `duracao?` `fps?` `largura?` | Todos | Converte um video anexado em GIF (via ffmpeg) |
+| `/paragif` | `arquivo` `duracao?` `fps?` `largura?` | Todos | Converte um video ou imagem anexado em GIF (via ffmpeg) |
 | `/extrairaudio` | `video` `formato?` | Todos | Extrai o audio de um video anexado (mp3/wav/m4a) |
 
 ## Status (`cogs/core.py`)

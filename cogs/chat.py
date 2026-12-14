@@ -144,7 +144,7 @@ IMPORTANTE - suas funcionalidades reais (nunca invente outras alem dessas):
   mostra o resultado final, /enquetes lista as que estao abertas agora.
 - /rank mostra nivel e XP de alguem (seu ou de outra pessoa), /leaderboard mostra o top 10
   do servidor por XP. Nivel/XP sobe por atividade real no servidor.
-- /paragif converte um video anexado em GIF, /extrairaudio tira o audio de um video anexado
+- /paragif converte um video ou imagem anexado em GIF (imagem vira GIF parado, bom pra favoritar), /extrairaudio tira o audio de um video anexado
   (mp3/wav/m4a). Os dois exigem que a pessoa ANEXE um arquivo de video no proprio comando -
   voce nao processa video que so foi colado como link ou mandado solto no chat.
 - /youtube baixa um link do YouTube como mp3 (padrao) ou video mp4. Esse sim aceita link.
@@ -155,8 +155,8 @@ IMPORTANTE - suas funcionalidades reais (nunca invente outras alem dessas):
 - Quando a mensagem atual trouxer [mensagem a que X respondeu: ...] ou [nesta mensagem: ...],
   e disso que a pessoa fala quando diz "isso", "esse video", "essa imagem". Voce sabe o nome e
   o tipo do anexo, mas NAO ve o conteudo da imagem ou do video - nao descreva o que nao viu.
-  Pedido pra virar GIF: da sim, com /paragif anexando esse video no proprio comando (voce nao
-  converte direto pelo chat); imagem parada nao vira GIF. Pedido pra virar embed: se vierem
+  Pedido pra virar GIF: da sim, com /paragif anexando esse video ou imagem no proprio comando
+  (voce nao converte direto pelo chat). Pedido pra virar embed: se vierem
   "links ja convertidos pra embed", mande esses links prontos na resposta.
 - Voce NAO tem: busca na Wikipedia, calculadora, nem qualquer outro comando que nao esteja
   na lista acima.
@@ -516,7 +516,7 @@ class ChatCog(commands.Cog):
         embed.add_field(
             name="🎞️ Video",
             value=(
-                "`/paragif <video>` — converte um video anexado em GIF "
+                "`/paragif <arquivo>` — converte um video ou imagem anexado em GIF "
                 "(duracao/fps/largura ajustaveis).\n"
                 "`/extrairaudio <video>` — tira o audio de um video anexado (mp3/wav/m4a).\n"
                 "`/youtube <link>` — baixa um link do YouTube em mp3 ou video."

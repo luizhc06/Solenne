@@ -125,3 +125,23 @@ def test_youtube_error_message_reconhece_bloqueio_e_privado():
     assert "privado" in youtube_error_message("ERROR: Private video")
     assert "privado" in youtube_error_message("ERROR: [youtube] x: This video is unavailable")
     assert "Confere o link" in youtube_error_message("algo inesperado")
+
+
+class _Anexo:
+    def __init__(self, content_type, size=1000):
+        self.content_type, self.size = content_type, size
+
+
+def test_paragif_aceita_imagem_e_extrairaudio_nao():
+    import asyncio
+    from cogs.videotools import _validate_attachment
+
+    png = _Anexo("image/png")
+    assert asyncio.run(_validate_attachment(None, png, aceita_imagem=True)) is None
+    assert asyncio.run(_validate_attachment(None, png)) is not None
+    assert asyncio.run(_validate_attachment(None, _Anexo("application/pdf"), aceita_imagem=True)) is not None
+
+
+def test_gif_de_imagem_nao_usa_fps():
+    """fps= numa imagem parada descarta o unico quadro: a paleta saia vazia e o /paragif falhava."""
+    assert build_gif_filter(12, 480, imagem=True) == "scale=480:-1:flags=lanczos"
