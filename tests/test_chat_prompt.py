@@ -82,3 +82,26 @@ def test_prompt_lista_comandos_de_emoji_e_figurinha_como_reais():
     assert "/removeemoji" in prompt
     assert "/addfigurinha" in prompt
     assert "/removefigurinha" in prompt
+
+
+def test_prompt_lista_todo_slash_command_registrado():
+    """O prompt manda ela negar o que nao estiver na lista, entao comando novo fora dela
+    vira "nao tenho essa funcao" no chat (ja aconteceu com enquete, emoji e /youtube)."""
+    import importlib
+    import re
+
+    from bot import EXTENSIONS
+
+    faltando = [
+        cmd.name
+        for ext in EXTENSIONS
+        for obj in vars(importlib.import_module(ext)).values()
+        for cmd in getattr(obj, "__cog_app_commands__", ())
+        if not re.search(rf"/{cmd.name}\b", SYSTEM_PROMPT)
+    ]
+    assert not faltando, f"fora do SYSTEM_PROMPT: {faltando}"
+
+
+def test_prompt_conhece_o_conversor_de_links():
+    """13/12/2026: perguntaram do embed do Instagram e ela disse que nao tinha essa funcao."""
+    assert "Instagram" in SYSTEM_PROMPT
