@@ -19,6 +19,7 @@ from db import (
 )
 from ai_client import ai_gate, answer_with_tools, _complete, friendly_ai_error, THINK_LOW
 from cogs.search import PESQUISAR_WEB_DESCRICAO
+from cogs.linkfix import _convert_links
 from user_profile import schedule_profile_update
 from notify import notify_owner_text
 from utils import (
@@ -151,6 +152,12 @@ IMPORTANTE - suas funcionalidades reais (nunca invente outras alem dessas):
   reel) ou TikTok, voce responde sozinha com uma versao que embeda direito no Discord
   (fxtwitter, kkinstagram, vxtiktok) e esconde o embed quebrado. Se reclamarem que o embed
   de algum desses nao funcionou, e essa funcao sua: o site de embed pode ter caido.
+- Quando a mensagem atual trouxer [mensagem a que X respondeu: ...] ou [nesta mensagem: ...],
+  e disso que a pessoa fala quando diz "isso", "esse video", "essa imagem". Voce sabe o nome e
+  o tipo do anexo, mas NAO ve o conteudo da imagem ou do video - nao descreva o que nao viu.
+  Pedido pra virar GIF: da sim, com /paragif anexando esse video no proprio comando (voce nao
+  converte direto pelo chat); imagem parada nao vira GIF. Pedido pra virar embed: se vierem
+  "links ja convertidos pra embed", mande esses links prontos na resposta.
 - Voce NAO tem: busca na Wikipedia, calculadora, nem qualquer outro comando que nao esteja
   na lista acima.
 - Se alguem perguntar sobre seus comandos, liste APENAS os reais (ou sugira usar /help).
@@ -188,6 +195,26 @@ def identidade_do_autor(eh_dono: bool) -> str:
         "nao reconhece ou de chutar - voce SEMPRE sabe se quem esta falando e o dono ou "
         "nao, porque o ID vem no proprio contexto da mensagem."
     )
+
+
+def descrever_anexos_e_links(msg, rotulo: str, com_texto: bool = True) -> str:
+    """Texto, anexos e links de uma mensagem, pra ela saber do que "isso aqui" fala.
+
+    O modelo so recebia o texto de quem a chamou. Respondendo a um video com "da pra virar
+    gif?", ela nao via video nenhum e dizia que nao tinha nada anexado (13/12/2026).
+    """
+    partes = []
+    texto = strip_mentions(getattr(msg, "content", "") or "")
+    if texto and com_texto:
+        partes.append(f'texto: "{texto[:500]}"')
+    for a in getattr(msg, "attachments", None) or []:
+        partes.append(f"anexo: {a.filename} ({a.content_type or 'tipo desconhecido'})")
+    convertidos = _convert_links(texto)
+    if convertidos:
+        partes.append("links ja convertidos pra embed: " + " ".join(convertidos))
+    if not partes:
+        return ""
+    return f"\n[{rotulo}: " + "; ".join(partes) + "]"
 
 
 async def ask_hermes(
@@ -357,6 +384,20 @@ class ChatCog(commands.Cog):
 
         # Responde em thread na mensagem original: num canal movimentado a resposta
         # solta se perde no meio da conversa e da a impressao de que ela nao respondeu.
+        content += descrever_anexos_e_links(message, "nesta mensagem", com_texto=False)
+        ref = message.reference
+        if ref is not None and ref.message_id:
+            alvo = ref.resolved if isinstance(ref.resolved, discord.Message) else None
+            if alvo is None:
+                try:
+                    alvo = await message.channel.fetch_message(ref.message_id)
+                except discord.HTTPException:
+                    alvo = None
+            if alvo is not None:
+                content += descrever_anexos_e_links(
+                    alvo, f"mensagem a que {message.author.display_name} respondeu, de {alvo.author.display_name}"
+                )
+
         placeholder = await _send_placeholder(message, thinking_embed())
         embeds = []
         try:

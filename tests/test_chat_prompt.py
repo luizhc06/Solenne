@@ -105,3 +105,37 @@ def test_prompt_lista_todo_slash_command_registrado():
 def test_prompt_conhece_o_conversor_de_links():
     """13/12/2026: perguntaram do embed do Instagram e ela disse que nao tinha essa funcao."""
     assert "Instagram" in SYSTEM_PROMPT
+
+
+class _Anexo:
+    def __init__(self, filename, content_type):
+        self.filename, self.content_type = filename, content_type
+
+
+class _Msg:
+    def __init__(self, content="", attachments=()):
+        self.content, self.attachments = content, list(attachments)
+
+
+def test_resposta_a_video_leva_o_anexo_pro_modelo():
+    """13/12/2026: responderam a um video com "da pra virar gif?" e ela disse que nao
+    tinha nada anexado - o modelo so recebia o texto de quem a chamou."""
+    from cogs.chat import descrever_anexos_e_links
+
+    bloco = descrever_anexos_e_links(_Msg("olha isso", [_Anexo("clip.mp4", "video/mp4")]), "respondida")
+    assert "clip.mp4 (video/mp4)" in bloco
+    assert 'texto: "olha isso"' in bloco
+
+
+def test_resposta_a_link_do_instagram_ja_traz_o_link_de_embed():
+    from cogs.chat import descrever_anexos_e_links
+
+    bloco = descrever_anexos_e_links(_Msg("https://www.instagram.com/reel/abc/"), "respondida")
+    assert "kkinstagram.com/reel/abc/" in bloco
+
+
+def test_mensagem_sem_nada_nao_gera_bloco():
+    from cogs.chat import descrever_anexos_e_links
+
+    assert descrever_anexos_e_links(_Msg(""), "respondida") == ""
+    assert descrever_anexos_e_links(_Msg("so texto"), "nesta", com_texto=False) == ""
