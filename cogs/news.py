@@ -390,7 +390,7 @@ _DEDUP_STOPWORDS = {
     "contra", "sobre", "entre", "apos", "para", "pelos", "pelas", "novo", "nova",
     "novos", "novas", "diz", "dizem", "afirm", "segund", "durant", "ainda", "mais",
     "after", "with", "from", "over", "into", "amid", "says", "said", "than", "that",
-    "this", "their", "have", "will", "amid", "under", "about",
+    "this", "their", "have", "will", "under", "about",
 }
 # Fracao das palavras significativas da manchete MENOR que precisa aparecer na outra.
 _DEDUP_OVERLAP_THRESHOLD = 0.6

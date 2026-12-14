@@ -111,10 +111,6 @@ def tool_specs() -> list[dict]:
     ]
 
 
-def registered_names() -> list[str]:
-    return sorted(_REGISTRY)
-
-
 async def execute_tool(name: str, arguments_json: str) -> ToolResult:
     """Roda a ferramenta pedida, transformando qualquer falha em texto pro modelo.
 

@@ -116,7 +116,7 @@ def _fetch_forecast_sync(lat: float, lon: float) -> dict | None:
                 "latitude": lat,
                 "longitude": lon,
                 "current": "temperature_2m,weather_code,relative_humidity_2m,apparent_temperature",
-                "daily": "weather_code,temperature_2m_max,temperature_2m_min",
+                "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
                 "timezone": "America/Sao_Paulo",
                 "forecast_days": 7,
             },
@@ -150,6 +150,23 @@ def _fetch_inmet_alerts_sync(city: str, uf: str) -> list[dict]:
         if target in item.get("municipios", ""):
             alerts.append(item)
     return alerts
+
+
+def previsao_diaria(forecast: dict) -> list[dict]:
+    """Os proximos dias no formato que vai pro modelo em consultar_clima."""
+    daily = forecast.get("daily", {})
+    chuva = daily.get("precipitation_probability_max", [])
+    dias = []
+    for i, data in enumerate(daily.get("time", [])):
+        _e, condicao = _weather_desc(daily["weather_code"][i])
+        dias.append({
+            "data": data,
+            "condicao": condicao,
+            "min_c": daily["temperature_2m_min"][i],
+            "max_c": daily["temperature_2m_max"][i],
+            "chance_chuva_pct": chuva[i] if i < len(chuva) else None,
+        })
+    return dias
 
 
 def build_weather_embed(location: dict, forecast: dict) -> discord.Embed:
@@ -281,6 +298,9 @@ async def tool_consultar_clima(cidade: str) -> tools.ToolResult:
         "sensacao_c": atual.get("apparent_temperature"),
         "umidade_pct": atual.get("relative_humidity_2m"),
         "condicao": descricao,
+        # A descricao da ferramenta sempre prometeu previsao, mas so ia o clima de agora:
+        # perguntado de amanha, o modelo dizia "a ferramenta nao da previsao" (20/09/2026).
+        "previsao": previsao_diaria(forecast),
     }
 
     # Alerta oficial e a parte que ela NAO pode inventar nem omitir - vai junto sempre
