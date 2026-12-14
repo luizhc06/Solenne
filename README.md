@@ -128,23 +128,10 @@ compartilhada em modulos de nivel superior:
   custom da um resultado bem melhor pro mesmo tamanho. Parametros opcionais: `duracao`
   (2-20s, padrao 8, sempre a partir do inicio do video), `fps` (4-20, padrao 12) e `largura`
   (120-640px, padrao 480).
+- **GIF pelo chat:** responda a um video ou imagem mencionando a Solenne ("transforma isso em
+  gif") e ela converte sozinha, pela ferramenta `converter_em_gif`, com os padroes do
+  `/paragif`. Tambem vale anexar o arquivo na propria mensagem.
 - `/extrairaudio <video>`: extrai o audio do anexo em mp3 (128kbps), wav ou m4a.
-- `/youtube <link> [formato]`: baixa um link do YouTube em mp3 (128kbps, padrao) ou em video
-  mp4 (ate 480p, H.264). So aceita youtube.com e youtu.be, sem playlist nem ao vivo, um
-  download por vez. Video longo demais pro limite do servidor e recusado antes de baixar
-  (no limite padrao de 10MB, o mp3 vai ate uns 10 minutos). Usa o `yt-dlp` com o `deno`,
-  os dois instalados pelo `requirements.txt`; se o YouTube mudar e o comando parar, a
-  correcao costuma ser so subir a versao do `yt-dlp`.
-- **Cookies do YouTube:** o YouTube bloqueia o IP da VM da Oracle ("Sign in to confirm
-  you're not a bot"). A saida e um arquivo de cookies de uma conta do YouTube em
-  `data/youtube-cookies.txt` (ou no caminho da env `YTDLP_COOKIES`); sem ele, o bot avisa
-  que foi bloqueado. Use uma conta Google SECUNDARIA, nunca a principal: o YouTube pode
-  restringir a conta usada assim. Para exportar sem que os cookies girem logo depois:
-  abra uma janela anonima, entre na conta, abra youtube.com, exporte os cookies dessa
-  aba em formato Netscape (extensao "Get cookies.txt LOCALLY") e feche a janela anonima
-  sem sair da conta. Depois:
-  `scp youtube-cookies.txt ubuntu@<vm>:hermes-bot/data/` e `chmod 600` nele. Nao precisa
-  reiniciar o bot; quando o YouTube voltar a bloquear, repita a exportacao.
 - `/paragif` e `/extrairaudio` exigem um arquivo ANEXADO no proprio comando (nao um link) e checam o tamanho do
   resultado contra `guild.filesize_limit` antes de mandar - se passar do limite do servidor,
   avisa em vez de falhar silenciosamente, e sugere reduzir duracao/fps/largura.

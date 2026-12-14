@@ -64,6 +64,10 @@ class ToolContext:
     author_id: int
     author_name: str
     channel_id: int
+    # Anexos desta mensagem e da mensagem respondida, e o canal pra mandar arquivo
+    # (converter_em_gif). Tambem vem do codigo, nunca do modelo.
+    anexos: tuple = ()
+    canal: object = None
 
 
 _CONTEXT: contextvars.ContextVar[ToolContext | None] = contextvars.ContextVar(

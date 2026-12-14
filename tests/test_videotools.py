@@ -4,10 +4,6 @@ from cogs.videotools import (
     build_paletteuse_cmd,
     build_audio_extract_cmd,
     AUDIO_CODECS,
-    build_ytdlp_cmd,
-    is_youtube_url,
-    max_mp3_seconds,
-    youtube_error_message,
 )
 
 
@@ -62,71 +58,6 @@ def test_audio_extract_cmd_picks_correct_codec_per_format():
     ] == "aac"
 
 
-TEN_MB = 10 * 1024 * 1024
-
-
-def test_is_youtube_url_aceita_os_enderecos_do_youtube():
-    for url in [
-        "https://www.youtube.com/watch?v=jNQXAC9IVRw",
-        "https://youtu.be/jNQXAC9IVRw",
-        "http://m.youtube.com/watch?v=x",
-        "https://music.youtube.com/watch?v=x",
-        "  https://YouTube.com/shorts/x  ",
-    ]:
-        assert is_youtube_url(url), url
-
-
-def test_is_youtube_url_recusa_outros_sites_e_truques():
-    for url in [
-        "https://youtube.com.evil.com/watch?v=x",
-        "https://evil.com/?u=https://youtube.com",
-        "ftp://youtube.com/x",
-        "youtube.com/watch?v=x",
-        "--exec rm",
-        "https://vimeo.com/1",
-    ]:
-        assert not is_youtube_url(url), url
-
-
-def test_max_mp3_seconds_cabe_no_limite():
-    segundos = max_mp3_seconds(TEN_MB)
-    assert segundos * 128_000 / 8 <= TEN_MB
-    assert 600 <= segundos <= 660
-
-
-def test_ytdlp_cmd_mp3_filtra_duracao_e_converte():
-    cmd = build_ytdlp_cmd("https://youtu.be/x", "/tmp/a", "mp3", TEN_MB)
-    assert cmd[-2:] == ["--", "https://youtu.be/x"]
-    assert "--no-playlist" in cmd
-    assert cmd[cmd.index("--audio-format") + 1] == "mp3"
-    assert f"duration <= {max_mp3_seconds(TEN_MB)}" in cmd[cmd.index("--match-filter") + 1]
-    assert "--max-filesize" not in cmd
-
-
-def test_ytdlp_cmd_video_limita_tamanho_e_prefere_h264():
-    cmd = build_ytdlp_cmd("https://youtu.be/x", "/tmp/a", "video", TEN_MB)
-    assert cmd[-2:] == ["--", "https://youtu.be/x"]
-    assert cmd[cmd.index("--max-filesize") + 1] == str(TEN_MB)
-    assert "vcodec:h264" in cmd[cmd.index("--format-sort") + 1]
-    assert cmd[cmd.index("--merge-output-format") + 1] == "mp4"
-    assert "--extract-audio" not in cmd
-
-
-def test_ytdlp_cmd_so_passa_cookies_quando_tem_arquivo():
-    sem = build_ytdlp_cmd("https://youtu.be/x", "/tmp/a", "mp3", TEN_MB)
-    com = build_ytdlp_cmd("https://youtu.be/x", "/tmp/a", "mp3", TEN_MB, "/app/data/c.txt")
-    assert "--cookies" not in sem
-    assert com[com.index("--cookies") + 1] == "/app/data/c.txt"
-    assert com[-2:] == ["--", "https://youtu.be/x"]
-
-
-def test_youtube_error_message_reconhece_bloqueio_e_privado():
-    assert "bloqueou" in youtube_error_message("ERROR: Sign in to confirm you're not a bot")
-    assert "privado" in youtube_error_message("ERROR: Private video")
-    assert "privado" in youtube_error_message("ERROR: [youtube] x: This video is unavailable")
-    assert "Confere o link" in youtube_error_message("algo inesperado")
-
-
 class _Anexo:
     def __init__(self, content_type, size=1000):
         self.content_type, self.size = content_type, size
@@ -145,3 +76,49 @@ def test_paragif_aceita_imagem_e_extrairaudio_nao():
 def test_gif_de_imagem_nao_usa_fps():
     """fps= numa imagem parada descarta o unico quadro: a paleta saia vazia e o /paragif falhava."""
     assert build_gif_filter(12, 480, imagem=True) == "scale=480:-1:flags=lanczos"
+
+
+class _AnexoChat:
+    def __init__(self, filename, content_type, size=1000):
+        self.filename, self.content_type, self.size = filename, content_type, size
+
+
+class _Canal:
+    def __init__(self):
+        self.enviados = []
+
+    async def send(self, file=None, **kw):
+        self.enviados.append(file.filename)
+
+
+def _rodar_tool(monkeypatch, anexos, canal):
+    import asyncio, json
+    import tools
+    import cogs.videotools as vt
+
+    async def falso_gerar(anexo, pasta, *a):
+        saida = f"{pasta}/output.gif"
+        open(saida, "wb").write(b"GIF89a")
+        return saida
+
+    monkeypatch.setattr(vt, "gerar_gif", falso_gerar)
+    ctx = tools.ToolContext(author_id=1, author_name="Rizu", channel_id=2, anexos=tuple(anexos), canal=canal)
+
+    async def chamar():
+        with tools.use_context(ctx):
+            return await vt.tool_converter_em_gif()
+
+    return json.loads(asyncio.run(chamar()).content)
+
+
+def test_converter_em_gif_pelo_chat_manda_no_canal(monkeypatch):
+    """Antes ela so mandava a pessoa usar /paragif; agora converte o anexo da mensagem respondida."""
+    canal = _Canal()
+    r = _rodar_tool(monkeypatch, [_AnexoChat("doc.pdf", "application/pdf"), _AnexoChat("clip.mp4", "video/mp4")], canal)
+    assert r["ok"] and canal.enviados == ["clip.gif"]
+
+
+def test_converter_em_gif_sem_anexo_explica_em_vez_de_quebrar(monkeypatch):
+    canal = _Canal()
+    r = _rodar_tool(monkeypatch, [], canal)
+    assert "erro" in r and canal.enviados == []
