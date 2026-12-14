@@ -39,10 +39,12 @@ class FFmpegError(Exception):
     pass
 
 
-def build_gif_filter(fps: int, width: int) -> str:
+def build_gif_filter(fps: int, width: int, imagem: bool = False) -> str:
     """Cadeia de filtros do ffmpeg compartilhada pelas duas passadas do GIF -
     funcao pura pra poder testar sem invocar o ffmpeg de verdade."""
-    return f"fps={fps},scale={width}:-1:flags=lanczos"
+    # fps= numa imagem parada descarta o unico quadro e a paleta sai vazia (ffmpeg 7).
+    escala = f"scale={width}:-1:flags=lanczos"
+    return escala if imagem else f"fps={fps},{escala}"
 
 
 def build_palettegen_cmd(input_path: str, palette_path: str, filter_str: str, duration: float) -> list[str]:
@@ -155,10 +157,14 @@ def guild_filesize_limit(interaction: discord.Interaction) -> int:
     return DEFAULT_FILESIZE_LIMIT
 
 
-async def _validate_attachment(interaction: discord.Interaction, video: discord.Attachment) -> str | None:
+async def _validate_attachment(
+    interaction: discord.Interaction, video: discord.Attachment, aceita_imagem: bool = False
+) -> str | None:
     """Devolve uma mensagem de erro amigavel, ou None se o anexo parece valido."""
-    if video.content_type and not video.content_type.startswith("video/"):
-        return f"Isso ai parece ser `{video.content_type}`, nao video. Anexa um arquivo de video."
+    tipos = ("video/", "image/") if aceita_imagem else ("video/",)
+    if video.content_type and not video.content_type.startswith(tipos):
+        o_que = "video nem imagem" if aceita_imagem else "video"
+        return f"Isso ai parece ser `{video.content_type}`, nao {o_que}. Anexa o arquivo certo."
     if video.size > MAX_INPUT_BYTES:
         mb = MAX_INPUT_BYTES // (1024 * 1024)
         return f"Esse video tem mais de {mb}MB, nao vou nem tentar baixar. Manda um menor."
@@ -170,9 +176,11 @@ class VideoToolsCog(commands.Cog):
         self.bot = bot
         self.youtube_lock = asyncio.Lock()
 
-    @app_commands.command(name="paragif", description="Converte um video anexado em GIF")
+    # Imagem tambem: vira GIF de um quadro so, pra poder favoritar no seletor de GIFs do Discord.
+    @app_commands.command(name="paragif", description="Converte um video ou imagem anexado em GIF")
+    @app_commands.rename(video="arquivo")
     @app_commands.describe(
-        video="O arquivo de video",
+        video="O video ou a imagem",
         duracao="Segundos do inicio do video a converter (padrao 8)",
         fps="Quadros por segundo do GIF (padrao 12)",
         largura="Largura do GIF em pixels (padrao 480)",
@@ -185,7 +193,7 @@ class VideoToolsCog(commands.Cog):
         fps: app_commands.Range[int, 4, 20] = 12,
         largura: app_commands.Range[int, 120, 640] = 480,
     ):
-        erro = await _validate_attachment(interaction, video)
+        erro = await _validate_attachment(interaction, video, aceita_imagem=True)
         if erro:
             await interaction.response.send_message(erro, ephemeral=True)
             return
@@ -202,7 +210,7 @@ class VideoToolsCog(commands.Cog):
 
                 await video.save(input_path)
 
-                filter_str = build_gif_filter(fps, largura)
+                filter_str = build_gif_filter(fps, largura, imagem=(video.content_type or "").startswith("image/"))
                 await _run_ffmpeg(build_palettegen_cmd(input_path, palette_path, filter_str, duracao))
                 await _run_ffmpeg(build_paletteuse_cmd(input_path, palette_path, output_path, filter_str, duracao))
 

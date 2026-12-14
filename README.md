@@ -123,7 +123,7 @@ compartilhada em modulos de nivel superior:
   uma vez o ultimo episodio de tudo que esta sendo acompanhado.
 
 ### Video
-- `/paragif <video>`: converte o anexo em GIF usando duas passadas de paleta do ffmpeg
+- `/paragif <arquivo>`: converte o video ou imagem anexado em GIF usando duas passadas de paleta do ffmpeg
   (`palettegen` + `paletteuse`) - naive `-i video.gif` direto fica feio e pesado, a paleta
   custom da um resultado bem melhor pro mesmo tamanho. Parametros opcionais: `duracao`
   (2-20s, padrao 8, sempre a partir do inicio do video), `fps` (4-20, padrao 12) e `largura`
