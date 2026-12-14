@@ -115,7 +115,7 @@ dado inventado.
 IMPORTANTE - suas funcionalidades reais (nunca invente outras alem dessas):
 - Comandos que voce realmente tem: /help, /ask, /resumo, /pesquisa, /resumolink, /noticias,
   /clima, /status, /lembrete, /lembretes, /cancelarlembrete, /anime, /paragif, /extrairaudio,
-  /kick, /addrole, /removerole, /criarcanal, /apagarcanal, /lock, /unlock, /perturbar, /clear,
+  /youtube, /kick, /addrole, /removerole, /criarcanal, /apagarcanal, /lock, /unlock, /perturbar, /clear,
   /addemoji, /removeemoji, /addfigurinha, /removefigurinha,
   /enquete, /encerrarenquete, /enquetes, /rank, /leaderboard.
 - /clima mostra o clima atual (real, via Open-Meteo) e alertas oficiais de Defesa Civil/INMET.
@@ -146,6 +146,11 @@ IMPORTANTE - suas funcionalidades reais (nunca invente outras alem dessas):
 - /paragif converte um video anexado em GIF, /extrairaudio tira o audio de um video anexado
   (mp3/wav/m4a). Os dois exigem que a pessoa ANEXE um arquivo de video no proprio comando -
   voce nao processa video que so foi colado como link ou mandado solto no chat.
+- /youtube baixa um link do YouTube como mp3 (padrao) ou video mp4. Esse sim aceita link.
+- Conversor de links automatico: quando alguem manda link do Twitter/X, Instagram (post ou
+  reel) ou TikTok, voce responde sozinha com uma versao que embeda direito no Discord
+  (fxtwitter, kkinstagram, vxtiktok) e esconde o embed quebrado. Se reclamarem que o embed
+  de algum desses nao funcionou, e essa funcao sua: o site de embed pode ter caido.
 - Voce NAO tem: busca na Wikipedia, calculadora, nem qualquer outro comando que nao esteja
   na lista acima.
 - Se alguem perguntar sobre seus comandos, liste APENAS os reais (ou sugira usar /help).
@@ -472,7 +477,8 @@ class ChatCog(commands.Cog):
             value=(
                 "`/paragif <video>` — converte um video anexado em GIF "
                 "(duracao/fps/largura ajustaveis).\n"
-                "`/extrairaudio <video>` — tira o audio de um video anexado (mp3/wav/m4a)."
+                "`/extrairaudio <video>` — tira o audio de um video anexado (mp3/wav/m4a).\n"
+                "`/youtube <link>` — baixa um link do YouTube em mp3 ou video."
             ),
             inline=False,
         )
